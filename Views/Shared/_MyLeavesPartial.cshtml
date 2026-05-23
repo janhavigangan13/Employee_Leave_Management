@@ -1,0 +1,50 @@
+@model IEnumerable<EmployeeLeaveManagement.Models.LeaveRequest>
+
+<div class="modal fade" id="myLeavesModal" tabindex="-1" aria-labelledby="myLeavesLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="myLeavesLabel">My Leaves</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <table class="table table-striped">
+          <thead>
+            <tr>
+              <th>Leave Type</th>
+              <th>Start Date</th>
+              <th>End Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @foreach (var leave in Model)
+            {
+                <tr>
+                    <td>@leave.LeaveType?.Name</td>
+                    <td>@leave.StartDate.ToShortDateString()</td>
+                    <td>@leave.EndDate.ToShortDateString()</td>
+                     <td>
+                        <span class="@(leave.Status == "Approved" ? "text-success fw-bold" :
+                                    leave.Status == "Rejected" ? "text-danger fw-bold" :
+                                    "text-warning fw-bold")">
+                            @leave.Status
+                        </span>
+                    </td>
+                    <td>
+                        @if (leave.Status == "Pending")
+                        {
+                            <form asp-controller="LeaveRequests" asp-action="DeleteLeaveRequest"
+                                  asp-route-id="@leave.LeaveRequestId" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,26 @@
+@model IEnumerable<EmployeeLeaveManagement.Models.Employee>
+
+<h2>All Employees</h2>
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Code</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Date of Joining</th>
+            <th>Role</th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var emp in Model)
+    {
+        <tr>
+            <td>@emp.EmployeeCode</td>
+            <td>@emp.FullName</td>
+            <td>@emp.Email</td>
+            <td>@emp.DateOfJoining.ToShortDateString()</td>
+            <td>@emp.Role</td>
+        </tr>
+    }
+    </tbody>
+</table>

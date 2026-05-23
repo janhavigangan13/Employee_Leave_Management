@@ -16,34 +16,33 @@ namespace EmployeeLeaveManagement.Services
 
         public async Task CreateLeaveRequestAsync(CreateLeaveRequestDto dto)
         {
-            if (dto.FromDate > dto.ToDate)
-                throw new Exception("FromDate cannot be greater than ToDate");
+            if (!dto.FromDate.HasValue || !dto.ToDate.HasValue)
+                 throw new Exception("Both dates are required");
 
             var employee = await _context.Employees.FindAsync(dto.EmployeeId);
             if (employee == null)
                 throw new Exception("Employee not found");
-
-            var hasOverlap = await _context.LeaveRequests.AnyAsync(lr =>
+           var hasOverlap = await _context.LeaveRequests.AnyAsync(lr =>
                 lr.EmployeeId == dto.EmployeeId &&
                 lr.Status != "Rejected" &&
-                lr.StartDate <= dto.ToDate &&
-                lr.EndDate >= dto.FromDate
+                lr.StartDate <= dto.ToDate.Value &&
+                lr.EndDate >= dto.FromDate.Value
             );
 
             if (hasOverlap)
                 throw new Exception("Leave overlaps with existing leave");
 
-            if ((dto.ToDate - dto.FromDate).Days + 1 > 5)
+            if ((dto.ToDate.Value - dto.FromDate.Value).Days + 1 > 5)
                 throw new Exception("Cannot apply more than 5 days leave at once");
 
-            var leaveRequest = new LeaveRequest
-            {
-                EmployeeId = dto.EmployeeId,
-                LeaveTypeId = dto.LeaveTypeId,
-                StartDate = dto.FromDate,
-                EndDate = dto.ToDate,
-                Status = "Pending"
-            };
+           var leaveRequest = new LeaveRequest
+                {
+                    EmployeeId = dto.EmployeeId.Value,
+                    LeaveTypeId = dto.LeaveTypeId,
+                    StartDate = dto.FromDate.Value,
+                    EndDate = dto.ToDate.Value,
+                    Status = "Pending"
+                };
 
             _context.LeaveRequests.Add(leaveRequest);
             await _context.SaveChangesAsync();
@@ -93,6 +92,31 @@ namespace EmployeeLeaveManagement.Services
                 UsedLeaves = usedLeaves,
                 RemainingLeaves = 20 - usedLeaves
             };
+        }
+
+        public async Task DeleteAsync(int id)
+        {
+            var leaveRequest = await _context.LeaveRequests.FindAsync(id);
+            if (leaveRequest == null)
+                throw new Exception("Leave request not found");
+
+            // Optional: enforce business rule (only pending can be deleted)
+            if (leaveRequest.Status != "Pending")
+                throw new Exception("Only pending leave requests can be deleted");
+
+            _context.LeaveRequests.Remove(leaveRequest);
+            await _context.SaveChangesAsync();
+        }
+        public async Task<LeaveRequest> GetByIdAsync(int id)
+        {
+            return await _context.LeaveRequests
+                .Include(l => l.Employee)
+                .Include(l => l.LeaveType)
+                .FirstOrDefaultAsync(l => l.LeaveRequestId == id);
+        }
+        public async Task<List<LeaveType>> GetLeaveTypesAsync()
+        {
+            return await _context.LeaveTypes.ToListAsync();
         }
     }
 }

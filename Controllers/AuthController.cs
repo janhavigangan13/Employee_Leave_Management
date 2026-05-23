@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Microsoft.AspNetCore.Authorization;
 
 namespace EmployeeLeaveManagement.Controllers
 {
@@ -79,39 +80,73 @@ namespace EmployeeLeaveManagement.Controllers
             return Ok("User and Employee created successfully");
         }
 
+        //[HttpPost("login")]
+        //public async Task<IActionResult> Login(LoginDto dto)
+        //{
+        //    var user = await _context.Users
+        //        .FirstOrDefaultAsync(u => u.Username == dto.Username);
+
+        //    if (user == null)
+        //        return Unauthorized("Invalid credentials");
+
+        //    if (!BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
+        //        return Unauthorized("Invalid credentials");
+
+        //    var tokenHandler = new JwtSecurityTokenHandler();
+        //    var key = Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]);
+
+        //    var tokenDescriptor = new SecurityTokenDescriptor
+        //    {
+        //        Subject = new ClaimsIdentity(new[]
+        //        {
+        //    new Claim(ClaimTypes.Name, user.Username),
+        //    new Claim(ClaimTypes.Role, user.Role)
+        //}),
+        //        Expires = DateTime.UtcNow.AddMinutes(
+        //            Convert.ToDouble(_configuration["Jwt:ExpiryMinutes"])
+        //        ),
+        //        Issuer = _configuration["Jwt:Issuer"],
+        //        Audience = _configuration["Jwt:Audience"],
+        //        SigningCredentials = new SigningCredentials(
+        //            new SymmetricSecurityKey(key),
+        //            SecurityAlgorithms.HmacSha256Signature
+        //        )
+        //    };
+
+        //    var token = tokenHandler.CreateToken(tokenDescriptor);
+
+        //    return Ok(new
+        //    {
+        //        token = tokenHandler.WriteToken(token),
+        //        role = user.Role
+        //    });
+        //}
         [HttpPost("login")]
         public async Task<IActionResult> Login(LoginDto dto)
         {
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.Username == dto.Username);
-
-            if (user == null)
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == dto.Username);
+            if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
                 return Unauthorized("Invalid credentials");
 
-            if (!BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
-                return Unauthorized("Invalid credentials");
+            var claims = new List<Claim>
+            {
+                new Claim(ClaimTypes.Name, user.Username),
+                new Claim(ClaimTypes.Role, user.Role)
+            };
 
-            var tokenHandler = new JwtSecurityTokenHandler();
-            var key = Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]);
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]));
+            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
             var tokenDescriptor = new SecurityTokenDescriptor
             {
-                Subject = new ClaimsIdentity(new[]
-                {
-            new Claim(ClaimTypes.Name, user.Username),
-            new Claim(ClaimTypes.Role, user.Role)
-        }),
-                Expires = DateTime.UtcNow.AddMinutes(
-                    Convert.ToDouble(_configuration["Jwt:ExpiryMinutes"])
-                ),
+                Subject = new ClaimsIdentity(claims),
+                Expires = DateTime.UtcNow.AddMinutes(Convert.ToDouble(_configuration["Jwt:ExpiryMinutes"])),
                 Issuer = _configuration["Jwt:Issuer"],
                 Audience = _configuration["Jwt:Audience"],
-                SigningCredentials = new SigningCredentials(
-                    new SymmetricSecurityKey(key),
-                    SecurityAlgorithms.HmacSha256Signature
-                )
+                SigningCredentials = creds
             };
 
+            var tokenHandler = new JwtSecurityTokenHandler();
             var token = tokenHandler.CreateToken(tokenDescriptor);
 
             return Ok(new

@@ -1,0 +1,32 @@
+@model IEnumerable<EmployeeLeaveManagement.Models.LeaveRequest>
+
+<h2>All Leave Requests</h2>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Employee</th>
+            <th>Leave Type</th>
+            <th>From</th>
+            <th>To</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var req in Model)
+    {
+        <tr>
+            <td>@req.Employee.FullName</td>
+            <td>@req.LeaveType.Name</td>
+            <td>@req.StartDate.ToShortDateString()</td>
+            <td>@req.EndDate.ToShortDateString()</td>
+            <td>
+                <span class="@(req.Status == "Approved" ? "text-success fw-bold" :
+                            req.Status == "Rejected" ? "text-danger fw-bold" :
+                            "text-warning fw-bold")">
+                    @req.Status
+                </span>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

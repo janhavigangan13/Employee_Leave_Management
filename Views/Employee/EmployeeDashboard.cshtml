@@ -1,0 +1,62 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+}
+
+@model EmployeeLeaveManagement.ViewModels.EmployeeDashboardViewModel
+@{
+    ViewData["Title"] = "Employee Dashboard";
+}
+
+<div class="container mt-4">
+    <h2>Welcome, @Model.Employee.FullName</h2>
+    <p><strong>Employee Code:</strong> @Model.Employee.EmployeeCode</p>
+    <p><strong>Date of Joining:</strong> @Model.Employee.DateOfJoining.ToShortDateString()</p>
+    <p><strong>Email:</strong> @Model.Employee.Email</p>
+
+    <hr />
+
+    <h3>Leave Balance</h3>
+    <p>You have <strong>@Model.LeaveBalance</strong> days remaining out of @Model.Employee.TotalLeavesAllowed.</p>
+
+    <h3>Leave History</h3>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Leave Type</th>
+                <th>Start Date</th>
+                <th>End Date</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var leave in Model.Employee.LeaveRequests)
+            {
+                <tr>
+                    <td>@leave.LeaveType?.Name</td>
+                    <td>@leave.StartDate.ToShortDateString()</td>
+                    <td>@leave.EndDate.ToShortDateString()</td>
+                    <td>
+                        <span class="@(leave.Status == "Approved" ? "text-success fw-bold" :
+                                    leave.Status == "Rejected" ? "text-danger fw-bold" :
+                                    "text-warning fw-bold")">
+                            @leave.Status
+                        </span>
+                    </td>
+                    <td>
+                        @if (leave.Status == "Pending")
+                        {
+                            <form asp-controller="LeaveRequests" asp-action="DeleteLeaveRequest"
+                                asp-route-id="@leave.LeaveRequestId" method="post" >
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+@await Html.PartialAsync("_ApplyLeavePartial", Model.ApplyLeave)
+@await Html.PartialAsync("_MyLeavesPartial", Model.Employee.LeaveRequests)
